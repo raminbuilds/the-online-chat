@@ -144,7 +144,7 @@ I created this project as a functional means of communication for my friends and
    language plpgsql security definer set search_path = '' as $$
    begin
      if p_room is null or char_length(p_room) < 6 then raise exception 'invalid room'; end if;
-     delete from public.messages where created_at < now() - interval '1 day';
+     delete from public.messages m where m.created_at < now() - interval '1 day';
      return query
        insert into public.messages as m (room, nickname, text)
        values (p_room, p_nickname, left(p_text, 500))
@@ -220,6 +220,7 @@ If you add new tables later: Supabase's "Automatically expose new tables" settin
 - **GIFs looked broken for landscape/small images.** The client originally assumed every GIF had a `giphy-downsized.gif` rendition and built the URL from that guess — GIPHY doesn't generate that size for every GIF, so the guess 404'd into GIPHY's own "not available" placeholder. Fixed by reading the actual existing filename straight out of GIPHY's API response for each GIF instead of guessing it.
 - **Timestamps only showed up for your own messages.** They were originally generated client-side at send time, so nobody else's browser ever got that value. Fixed by having `send_message` and `get_messages` return `created_at` from the database itself, so every viewer — live or reloading history — sees the same server-set time.
 - **The "is typing…" indicator sat behind the message input bar.** It was a normal inline element squeezed between the chat log and the input box, so the input bar could cover it. Fixed by making it a floating element anchored to the bottom of the message pane instead, so it's always visible above the input.
+- **Sending a message failed outright with an "ambiguous column" error.** `send_message` returns a table shaped `(id, created_at)`, and inside PL/pgSQL those output columns become variables with those same names — so the function's own 24-hour cleanup line (`delete ... where created_at < ...`) collided with the `messages` table's `created_at` column and Postgres couldn't tell which one was meant. Fixed by aliasing the table in that delete (`delete from public.messages m where m.created_at < ...`) so the column reference is unambiguous.
 
 ## ✅ Credits
 - GIF search uses the GIPHY API — "Powered by GIPHY" is shown in the GIF picker per their attribution requirement.
