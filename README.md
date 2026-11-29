@@ -13,7 +13,7 @@ I created this project as a functional means of communication for my friends and
 > **Disclaimer:** This web app is provided "as is" without warranties of any kind. The author is not responsible for user-generated content, misuse, or any loss of messages/data.
 
 > [!NOTE]
-> **Note on Development Process:** My main goal with The Online Chat was to practice end-to-end project architecture—connecting real-time backends, managing branches and version control in Git, and shipping a reliable web app. To focus on the overarching system design and integration rather than syntax, I used AI tools to generate the codebase while personally driving every architectural decision, platform/API integration choice, security filter, and round of live testing over many hours.
+> **Note on Development Process:** My main goal with The Online Chat was to practice end-to-end project architecture—connecting real-time backends, managing branches and version control in Git, getting familiar with basic cybersecurity best practices and protocols, and shipping a reliable web app. To focus on the overarching system design and integration rather than syntax, I used AI tools to generate the codebase while personally driving every architectural decision, platform and API integration, security filter, and round of live testing over many hours.
 
 
 ## ❓ How It Works
@@ -169,18 +169,23 @@ I created this project as a functional means of communication for my friends and
 
    - Grab your **Project URL** and **anon/publishable key** from **Project Settings → API**.
 
-3. **Insert your API keys.** Open `index.html` in your fork and fill in:
-   ```js
-   const SUPABASE_URL = 'YOUR_PROJECT_URL';
-   const SUPABASE_KEY = 'YOUR_ANON_KEY';   // the "anon" / "publishable" key — safe to expose, see Security below
-   const GIPHY_KEY = 'YOUR_GIPHY_KEY';     // free key at developers.giphy.com — leave blank to disable GIF search
-   ```
-   Commit and push. Keep `badwords.js` in the same folder as `index.html` — it's loaded as a plain `<script src="badwords.js">`.
+3. **Don't edit your keys into `index.html`.** The file ships with placeholders (`__SUPABASE_URL__`, `__SUPABASE_KEY__`, `__GIPHY_KEY__`) that get swapped for real values at *build time* by `build.js` — this is what lets the repo stay public with no secrets ever committed to it. Your keys instead live as environment variables on Vercel (next step). Keep `badwords.js` in the same folder as `index.html` — it's loaded as a plain `<script src="badwords.js">`.
 
 4. **Deploy on Vercel:**
    - Go to [vercel.com](https://vercel.com), sign in with GitHub, and **Add New → Project**, then import your fork.
-   - It's a static site, so the default (no framework, no build command) works — click **Deploy**.
-   - Vercel gives you a URL like `your-project.vercel.app`. Pushing to your fork afterward auto-redeploys it.
+   - Vercel will auto-detect `package.json`'s `build` script. If it doesn't, set these manually under **Build & Output Settings**:
+     - **Build Command:** `npm run build`
+     - **Output Directory:** `dist`
+   - Before deploying, go to **Settings → Environment Variables** and add these three (Production scope is enough):
+
+     | Name | Value |
+     |---|---|
+     | `SUPABASE_URL` | your Supabase Project URL |
+     | `SUPABASE_KEY` | your Supabase anon/publishable key |
+     | `GIPHY_KEY` | your free GIPHY API key (leave blank to disable GIF search) |
+
+   - Click **Deploy**. `build.js` runs automatically on every deploy, reads those three variables, and writes a `dist/index.html` with the real values baked in — the placeholders never touch your fork's actual source.
+   - Vercel gives you a URL like `your-project.vercel.app`. Pushing to your fork afterward auto-redeploys it. If you ever change a key (GIPHY or Supabase), update it in Vercel's Environment Variables and hit **Redeploy** — no code change needed.
 
 5. **Embed it in Google Sites:**
    - **Insert → Embed → By URL** (not *Embed code*) → paste your Vercel URL.
@@ -188,7 +193,7 @@ I created this project as a functional means of communication for my friends and
 
 ## 🔒 Security
 
-The anon/publishable key in `index.html` is **meant** to be public — anyone can read it from your page's source. That's fine *only* because of how the database is locked down:
+The anon/publishable key is **meant** to be public — anyone can read it from your page's source. That's fine *only* because of how the database is locked down:
 
 - Both tables have Row-Level Security enabled and **no grants at all** to `anon`/`authenticated`. Nothing in Supabase's REST API can read or write them directly.
 - The only access is through the four `security definer` functions in the SQL script above, each doing exactly one narrow thing, gated by a room code the caller has to already know.
@@ -196,7 +201,7 @@ The anon/publishable key in `index.html` is **meant** to be public — anyone ca
 If you add new tables later: Supabase's "Automatically expose new tables" setting (off by default in this setup) controls whether a new table is wide open to the anon key by default — check it's off, or lock the table the same way (RLS + no grants + access only through a function) before it holds anything sensitive.
 
 > [!CAUTION]
-> Never put your Supabase **`service_role`** (secret) key anywhere in this project. It bypasses everything above.
+> Never put your Supabase **`service_role`** (secret) key anywhere in this project — not in `index.html`, not as a Vercel environment variable. It bypasses everything above.
 
 ## 🗑️ Data Retention
 
@@ -209,6 +214,12 @@ If you add new tables later: Supabase's "Automatically expose new tables" settin
 
 > [!WARNING]
 > The filter matches whole words and is **client-side only**. It can be bypassed by splitting letters (`f u c k`, `f.u.c.k`) or look-alike characters — it stops casual slip-ups, not a determined bad actor. There's no server-side enforcement and no human moderation layer (mute, ban, report) in this version. **Clear All Messages** is available to anyone in a room with no permission check, by design.
+
+## 🛑 Some Problems That Arose
+
+- **GIFs looked broken for landscape/small images.** The client originally assumed every GIF had a `giphy-downsized.gif` rendition and built the URL from that guess — GIPHY doesn't generate that size for every GIF, so the guess 404'd into GIPHY's own "not available" placeholder. Fixed by reading the actual existing filename straight out of GIPHY's API response for each GIF instead of guessing it.
+- **Timestamps only showed up for your own messages.** They were originally generated client-side at send time, so nobody else's browser ever got that value. Fixed by having `send_message` and `get_messages` return `created_at` from the database itself, so every viewer — live or reloading history — sees the same server-set time.
+- **The "is typing…" indicator sat behind the message input bar.** It was a normal inline element squeezed between the chat log and the input box, so the input bar could cover it. Fixed by making it a floating element anchored to the bottom of the message pane instead, so it's always visible above the input.
 
 ## ✅ Credits
 - GIF search uses the GIPHY API — "Powered by GIPHY" is shown in the GIF picker per their attribution requirement.
