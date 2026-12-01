@@ -2,6 +2,8 @@
 
 # 🤝 The Online Chat (TOC)
 
+***"Let's TOC about it!"***
+
 - A simple, no-frills, room-code chat service made open source.
 I created this project as a functional means of communication for my friends and me, as one of them only has a school-issued, restricted Chromebook, making him unable to chat with us via any service except email—which, as we all know, is not ideal for quick chats.
 
