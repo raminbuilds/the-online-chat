@@ -14,10 +14,6 @@ I created this project as a functional means of communication for my friends and
 > [!WARNING]
 > **Disclaimer:** This web app is provided "as is" without warranties of any kind. The author is not responsible for user-generated content, misuse, or any loss of messages/data.
 
-> [!NOTE]
-> **Note on Development Process:** My main goal with The Online Chat was to practice end-to-end project architecture—connecting real-time backends, managing branches and version control in Git, getting familiar with basic cybersecurity best practices and protocols, and shipping a reliable web app. To focus on the overarching system design and integration rather than syntax, I used AI tools to generate the codebase while personally driving every architectural decision, platform and API integration, security filter, and round of live testing over many hours.
-
-
 ## ❓ How It Works
 
 ### 1) Create a Room
