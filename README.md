@@ -1,6 +1,6 @@
 <img width="200" alt="TOC" src="https://github.com/user-attachments/assets/4d49f8c6-359b-4fd0-9ace-9b5ad4aea08d" />
 
-# 🤝 The Online Chat (TOC)
+# The Online Chat (TOC)
 
 ***"Let's TOC about it!"***
 
